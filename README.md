@@ -1,7 +1,7 @@
 # 📺 Daily YouTube Summary Agent (n8n)
 
 > Ein n8n-Workflow, der jeden Morgen deine Lieblings-YouTube-Kanäle prüft, neue Videos
-> automatisch transkribiert, mit einem LLM zusammenfasst und dir die Summary als
+> **der letzten 24 Stunden** automatisch transkribiert, mit einem LLM zusammenfasst und dir die Summary als
 > **Telegram-Nachricht** schickt. Kein Video mehr selbst schauen müssen – die Essenz
 > landet jeden Tag um 8 Uhr in deinem Chat.
 
@@ -12,6 +12,10 @@
   <img alt="Telegram" src="https://img.shields.io/badge/delivery-Telegram-26A5E4">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
 </p>
+
+> 🤖 **Kein Bock zu klicken?** Gib dieses Repo an **Claude** (mit dem
+> [n8n-MCP-Server](https://github.com/czlonkowski/n8n-mcp)) und lass den Workflow direkt
+> in deine n8n-Instanz importieren und einrichten. → [Für Coding-Agenten](#-für-coding-agenten)
 
 ---
 
@@ -106,9 +110,9 @@ flowchart TD
     B --> C["Apify – Kanäle scrapen<br/>(HTTP Request)"]
     C --> D["Aufbereiten & 24h-Check<br/>(Code)"]
     D --> E{"Neues Video?"}
-    E -->|"kind = video"| F["LLM – Summary erstellen<br/>(Basic LLM Chain)"]
-    E -->|"sonst"| G["Telegram – Nichts Neues"]
-    F --> H["Telegram – Video senden"]
+    E -->|"ja – neues Video"| F["LLM – Summary erstellen<br/>(Basic LLM Chain)"]
+    E -->|"nein"| G["Telegram – Nichts Neues"]
+    F --> H["Telegram – Summary senden"]
     M["OpenRouter Chat Model"] -.->|ai_languageModel| F
 ```
 
@@ -121,7 +125,7 @@ flowchart TD
 | Neues Video? | IF | Verzweigt: neues Video → Summary, sonst → „Nichts Neues“ |
 | LLM – Summary erstellen | Basic LLM Chain | Erstellt die strukturierte deutsche Zusammenfassung |
 | OpenRouter – Summary | OpenRouter Chat Model | Das Sprachmodell hinter der Chain |
-| Telegram – Video senden | Telegram | Sendet die Summary in deinen Chat |
+| Telegram – Summary senden | Telegram | Sendet die Summary in deinen Chat |
 | Telegram – Nichts Neues | Telegram | Sendet die „Heute nichts Neues“-Notiz |
 
 ---
@@ -203,9 +207,11 @@ Modell jederzeit zu wechseln.
    - Öffne die Node **„OpenRouter – Summary“**.
    - Bei **Credential** → **Create New Credential** (Typ: *OpenRouter*).
    - **API Key**: dein `sk-or-v1-...` Key. Speichern.
-5. Das Modell steht in der Node auf `openai/gpt-4o`. Du kannst dort jedes
-   [OpenRouter-Modell](https://openrouter.ai/models) eintragen, z. B.
-   `openai/gpt-4o-mini` (günstiger) oder `anthropic/claude-3.5-sonnet`.
+5. Das Modell steht in der Node auf `google/gemini-2.0-flash-001` – sehr günstig und gut
+   im Deutschen. Du kannst dort jedes [OpenRouter-Modell](https://openrouter.ai/models)
+   eintragen, z. B. `deepseek/deepseek-chat` oder `qwen/qwen-2.5-72b-instruct` (extrem
+   günstig) oder `anthropic/claude-3.5-sonnet` (teurer, sehr stark). Prüfe die genaue,
+   aktuelle Modell-ID auf der [Models-Seite](https://openrouter.ai/models).
 
 ### 4. Telegram-Bot, Chat-ID & Credential
 
@@ -225,7 +231,7 @@ Du brauchst einen eigenen Telegram-Bot, der dir die Nachrichten schickt.
    und die `chat.id` ablesen.)*
 
 **c) Credential in n8n**
-1. Öffne **„Telegram – Video senden“** → **Credential → Create New** (Typ: *Telegram API*).
+1. Öffne **„Telegram – Summary senden“** → **Credential → Create New** (Typ: *Telegram API*).
 2. **Access Token**: dein BotFather-Token. Speichern.
 3. Das gleiche Credential auch in **„Telegram – Nichts Neues“** auswählen.
 
@@ -278,7 +284,7 @@ automatisch jeden Tag um 8:00 Uhr.
 | **Anzahl Videos pro Kanal** | Node *Apify – Kanäle scrapen* | `maxResults` im JSON-Body |
 | **Zeitfenster** | Node *Aufbereiten & 24h-Check* | `WINDOW_MS` (Standard 24h) |
 | **Untertitel-Sprache** | Node *Apify – Kanäle scrapen* | `subtitlesLanguage: 'en'` |
-| **LLM-Modell** | Node *OpenRouter – Summary* | `model` ändern (z. B. `openai/gpt-4o-mini`) |
+| **LLM-Modell** | Node *OpenRouter – Summary* | `model` ändern (z. B. `deepseek/deepseek-chat`, `google/gemini-2.0-flash-001`) |
 | **Stil/Sprache der Summary** | Node *LLM – Summary erstellen* | Prompt-Text anpassen (aktuell deutsche Ausgabe) |
 
 ---
@@ -289,12 +295,15 @@ Grobe Hausnummer bei ~4 Kanälen, 1× täglich:
 
 - **Apify**: YouTube-Scraping verbraucht pro Lauf wenige Credits; der Free-Tier reicht
   für den Start meist aus.
-- **OpenRouter**: Ein Transkript-Summary mit `gpt-4o` kostet typischerweise wenige
-  Cent. Mit `gpt-4o-mini` Bruchteile davon.
+- **OpenRouter**: Mit einem günstigen Modell ist die Summary praktisch geschenkt. Nimm
+  z. B. **`google/gemini-2.0-flash-001`** (Gemini Flash), **`deepseek/deepseek-chat`**
+  (DeepSeek) oder **`qwen/qwen-2.5-72b-instruct`** (Qwen) – das sind **Bruchteile eines
+  Cents pro Zusammenfassung**, auch bei langen Transkripten. Teure Flaggschiff-Modelle
+  (GPT-4o, Claude Sonnet) brauchst du dafür nicht.
 - **Telegram / n8n (self-hosted)**: kostenlos.
 
-> Realistisch: **wenige Cent bis ~1 € pro Tag**, je nach Modell und Anzahl Videos.
-> Behalte dein Apify- und OpenRouter-Guthaben im Blick.
+> Realistisch mit einem günstigen Modell: **wenige Cent pro Tag** – oft sogar darunter.
+> Behalte dein Apify- und OpenRouter-Guthaben trotzdem im Blick.
 
 ---
 
@@ -314,12 +323,43 @@ Grobe Hausnummer bei ~4 Kanälen, 1× täglich:
 
 ## 🤖 Für Coding-Agenten
 
-Du willst das Setup nicht selbst durchklicken, sondern an einen Coding-Agenten
-(Claude Code, Cursor, …) übergeben? Es liegt eine maschinenlesbare Anleitung bei:
+Du willst das Setup nicht selbst durchklicken? Dann gib dieses Repo einfach an einen
+Coding-Agenten wie **Claude** (Claude Code, Cursor, …) weiter – er kann dich nicht nur
+durch die Schritte führen, sondern den Workflow mit dem **n8n-MCP-Server sogar direkt in
+deine n8n-Instanz importieren und konfigurieren**.
+
+### Variante A: Vollautomatisch via n8n-MCP (empfohlen)
+
+Mit dem Community-**n8n-MCP-Server** bekommt der Agent direkten Zugriff auf deine
+n8n-Instanz (Workflow anlegen, Nodes konfigurieren, validieren, aktivieren). In
+Kombination mit dem **n8n-Skills-Pack** kennt der Agent zusätzlich alle Best Practices,
+um Nodes korrekt zu verdrahten und typische Fehler zu vermeiden.
+
+- 🔌 **n8n-MCP-Server:** https://github.com/czlonkowski/n8n-mcp
+- 📚 **n8n-Skills (Best-Practice-Pack):** https://github.com/czlonkowski/n8n-skills
+
+**So gehst du vor:**
+
+1. Installiere den n8n-MCP-Server nach dessen README und verbinde ihn mit deiner
+   n8n-Instanz (n8n-API-URL + API-Key). Optional das n8n-Skills-Pack einrichten.
+2. Gib deinem Agenten dieses Repo und einen Prompt wie:
+
+   > *„Hier ist ein n8n-Workflow-Template (`workflow/daily-youtube-summary.json`) plus
+   > eine Setup-Anleitung (`AGENTS.md`). Importiere den Workflow über den n8n-MCP-Server
+   > in meine Instanz, lege die nötigen Credentials an (Apify, OpenRouter, Telegram),
+   > ersetze die Platzhalter, frag mich nach den API-Keys und führe mich durch den Rest.“*
+
+3. Der Agent liest [`AGENTS.md`](AGENTS.md), erstellt den Workflow (z. B. via
+   `n8n_create_workflow`), fragt dich nach den Secrets, verdrahtet die Credentials,
+   validiert die Verbindungen und aktiviert den Workflow.
+
+### Variante B: Geführtes Setup ohne MCP
+
+Auch ohne MCP-Zugang kann ein Agent dich durch das manuelle Setup führen – die dafür
+nötige, maschinenlesbare Anleitung liegt bei:
 
 ➡️ **[`AGENTS.md`](AGENTS.md)** – beschreibt den Workflow, alle Platzhalter, die
-benötigten Credentials und die Reihenfolge der Schritte, sodass ein Agent dich
-Schritt für Schritt durch das Setup führen (oder es via n8n-API/MCP automatisieren) kann.
+benötigten Credentials und die Reihenfolge der Schritte.
 
 ---
 

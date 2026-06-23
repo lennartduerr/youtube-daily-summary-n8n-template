@@ -10,6 +10,20 @@ Den Workflow [`workflow/daily-youtube-summary.json`](workflow/daily-youtube-summ
 in einer n8n-Instanz lauffähig machen: importieren, drei Credentials anlegen,
 Platzhalter ersetzen, testen, aktivieren.
 
+## Automatisierung via n8n-MCP (bevorzugt, falls verfügbar)
+
+Wenn der **n8n-MCP-Server** (https://github.com/czlonkowski/n8n-mcp) verbunden ist,
+kannst du das Setup weitgehend selbst ausführen, statt den Nutzer nur anzuleiten:
+
+- Workflow anlegen mit `n8n_create_workflow` (Inhalt aus der JSON-Datei).
+- Verbindungen nach jeder Änderung mit `n8n_get_workflow` prüfen, mit
+  `validate_workflow` validieren, erst dann aktivieren.
+- Das **n8n-Skills-Pack** (https://github.com/czlonkowski/n8n-skills) liefert die
+  Best Practices für Node-Konfiguration, Expressions und Validierung – vor n8n-Aktionen
+  konsultieren.
+- Secrets (API-Keys) niemals selbst erfinden: aktiv beim Nutzer erfragen und in den
+  n8n-Credential-Store schreiben, nicht in Node-Parameter.
+
 ## Was der Workflow tut (Kurzfassung)
 
 Schedule (täglich 08:00 Europe/Berlin) → Kanalliste (Code) → Apify YouTube-Scraper
@@ -70,7 +84,7 @@ Node-Parameter oder ins Workflow-JSON.
 - Videos pro Kanal: Node *Apify – Kanäle scrapen*, `maxResults` im `jsonBody`.
 - Zeitfenster: Node *Aufbereiten & 24h-Check*, Konstante `WINDOW_MS`.
 - Untertitel-Sprache: Node *Apify – Kanäle scrapen*, `subtitlesLanguage`.
-- LLM-Modell: Node *OpenRouter – Summary*, `model` (z. B. `openai/gpt-4o-mini`).
+- LLM-Modell: Node *OpenRouter – Summary*, `model` (Standard `google/gemini-2.0-flash-001`; günstige Alternativen `deepseek/deepseek-chat`, `qwen/qwen-2.5-72b-instruct`).
 - Summary-Stil/Sprache: Node *LLM – Summary erstellen*, Prompt-Text.
 
 ## Validierung / Fallstricke

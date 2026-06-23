@@ -123,7 +123,7 @@
     },
     {
       "parameters": {
-        "model": "openai/gpt-4o",
+        "model": "google/gemini-2.0-flash-001",
         "options": {}
       },
       "id": "b561384c-d9b1-420e-8c2b-b23e352be59d",
@@ -153,7 +153,7 @@
         }
       },
       "id": "b83e8ccd-4fa4-400e-84b3-949bc00e5d1e",
-      "name": "Telegram - Video senden",
+      "name": "Telegram - Summary senden",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
@@ -265,7 +265,7 @@
       "main": [
         [
           {
-            "node": "Telegram - Video senden",
+            "node": "Telegram - Summary senden",
             "type": "main",
             "index": 0
           }
