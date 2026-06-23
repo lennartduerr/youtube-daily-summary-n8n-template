@@ -1,0 +1,295 @@
+{
+  "name": "Daily YouTube Summary Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "8f392813-fecb-475f-bd7e-3cd227591802",
+      "name": "⏰ Täglich 8 Uhr",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Die YouTube-Kanäle, die täglich geprüft werden.\n// 'url' steuert den Apify-Call, 'author' ist der saubere Anzeigename,\n// 'handle' dient zum Zuordnen des Apify-Ergebnisses (channelUsername).\n// >>> HIER deine eigenen Kanäle eintragen / ergänzen <<<\nreturn [\n  { json: { author: 'Nate B Jones',  handle: 'NateBJones',     url: 'https://www.youtube.com/@NateBJones' } },\n  { json: { author: 'Matthew Berman', handle: 'matthew_berman', url: 'https://www.youtube.com/@matthew_berman' } },\n  { json: { author: 'Everlast AI',    handle: 'everlastai',     url: 'https://www.youtube.com/@everlastai' } },\n  { json: { author: 'Nate Herk',      handle: 'nateherk',       url: 'https://www.youtube.com/@nateherk' } },\n];"
+      },
+      "id": "c1a2b3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "name": "Kanäle definieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/streamers~youtube-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ startUrls: [{ url: $json.url }], maxResults: 3, downloadSubtitles: true, subtitlesLanguage: 'en' }) }}",
+        "options": {}
+      },
+      "id": "5f50b1be-e938-4c6c-a4cc-77dd6159b729",
+      "name": "Apify - Kanäle scrapen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        464,
+        -80
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_QUERY_AUTH_CREDENTIAL",
+          "name": "Apify Query Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Läuft 1x für ALLE Items (alle Videos aller Kanäle).\n// Bereinigt Transkripte, ordnet den sauberen Autor zu, filtert auf die letzten 24h.\n// Gibt pro neuem Video ein Item {kind:'video', ...} zurück.\n// Wenn KEIN Kanal ein neues Video hat -> ein einziges Item {kind:'empty'} (treibt die Sammel-Notiz).\nconst channels = $('Kanäle definieren').all().map(i => i.json);\nconst items = $input.all();\nconst now = Date.now();\nconst WINDOW_MS = 24 * 60 * 60 * 1000;\n\nfunction cleanSrt(srt) {\n  return (srt || '')\n    .replace(/^\\d+$/gm, '')\n    .replace(/\\d{2}:\\d{2}:\\d+,\\d+ --> \\d{2}:\\d{2}:\\d+,\\d+/g, '')\n    .replace(/\\n{2,}/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction resolveAuthor(json) {\n  const uname = (json.channelUsername || '').toLowerCase();\n  const inputUrl = (json.inputChannelUrl || '').toLowerCase();\n  const handleFromUrl = (inputUrl.match(/@([a-z0-9_.\\-]+)/) || [])[1] || '';\n  const match = channels.find(c => {\n    const h = (c.handle || '').toLowerCase();\n    return h && (h === uname || h === handleFromUrl);\n  });\n  if (match) return match.author;\n  return json.channelName || 'Unbekannter Kanal';\n}\n\nconst newVideos = [];\nfor (let i = 0; i < items.length; i++) {\n  const json = items[i].json || {};\n  const subs = json.subtitles;\n  const transcript = (Array.isArray(subs) && subs.length) ? cleanSrt(subs[0].srt) : '';\n  const ts = json.date ? new Date(json.date).getTime() : NaN;\n  const ageMs = now - ts;\n  const isRecent = Number.isFinite(ts) && ageMs >= 0 && ageMs <= WINDOW_MS;\n  if (isRecent && transcript) {\n    newVideos.push({\n      json: {\n        kind: 'video',\n        author: resolveAuthor(json),\n        title: json.title || 'Unbekannt',\n        url: json.url || '',\n        date: json.date || '',\n        transcript,\n      },\n      pairedItem: { item: i },\n    });\n  }\n}\n\nif (newVideos.length > 0) return newVideos;\nreturn [{ json: { kind: 'empty' } }];"
+      },
+      "id": "8d9b60c3-8fb7-4e08-8a8a-f54f1abdb167",
+      "name": "Aufbereiten & 24h-Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "a1b2c3d4-1111-2222-3333-444455556666",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "video",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "93e05758-64f9-4fec-93bb-159321da724c",
+      "name": "Neues Video?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        912,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Du bist ein KI-Assistent, der einen YouTube-Video-Transkript für einen täglichen Telegram-Digest analysiert und zusammenfasst.\n\nVIDEO-KONTEXT (Titel und Autor unverändert übernehmen):\n- Titel: {{ $json.title }}\n- Autor/Kanal: {{ $json.author }}\n- Link: {{ $json.url }}\n\nTRANSKRIPT:\n{{ $json.transcript }}\n\nREGELN:\n- Antworte auf Deutsch.\n- Telegram-Markdown: Nutze *Sternchen* NUR für die Abschnitts-Überschriften (fett). Verwende im Fließtext KEINE Sonderzeichen wie *, _, ` oder eckige Klammern.\n- Kurz und knackig, insgesamt höchstens ~1500 Zeichen.\n- Key Takeaways: 3–5 Stichpunkte.\n- Handlungsempfehlungen: genau 3 konkrete, umsetzbare Empfehlungen für den KI-Alltag — relevant sowohl im Banken-/Unternehmenskontext als auch persönlich, aber als EINE konsolidierte Liste OHNE Unterteilung.\n- Gib AUSSCHLIESSLICH die folgende Struktur aus, ohne Vor- oder Nachwort:\n\n📌 *{{ $json.title }}*\n👤 {{ $json.author }}\n\n🎯 *Worum geht es?*\n2–3 Sätze zur Kernaussage des Videos.\n\n💡 *Key Takeaways*\n• Punkt 1\n• Punkt 2\n• Punkt 3\n\n🔧 *Handlungsempfehlungen*\n• Empfehlung 1\n• Empfehlung 2\n• Empfehlung 3\n\n🔗 {{ $json.url }}"
+      },
+      "id": "399e5015-1d9f-4bba-be2c-5f1a00353b2a",
+      "name": "LLM - Summary erstellen",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1152,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "id": "b561384c-d9b1-420e-8c2b-b23e352be59d",
+      "name": "OpenRouter - Summary",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        144
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "REPLACE_WITH_YOUR_OPENROUTER_CREDENTIAL",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text.split('_').join('\\\\_') }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "appendAttribution": false
+        }
+      },
+      "id": "b83e8ccd-4fa4-400e-84b3-949bc00e5d1e",
+      "name": "Telegram - Video senden",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1504,
+        -80
+      ],
+      "webhookId": "cd76a46f-b2ae-4f2d-8d8b-873cad6c177e",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL",
+          "name": "Telegram account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "ℹ️ Heute keine neuen Videos (letzte 24h) auf den abonnierten Kanälen.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "958b6f7c-f1f1-4387-b685-1bb9cebe7d0e",
+      "name": "Telegram - Nichts Neues",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        912,
+        160
+      ],
+      "webhookId": "1aa0bcf5-6eb1-4c76-9748-eab79946f79c",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "⏰ Täglich 8 Uhr": {
+      "main": [
+        [
+          {
+            "node": "Kanäle definieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanäle definieren": {
+      "main": [
+        [
+          {
+            "node": "Apify - Kanäle scrapen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify - Kanäle scrapen": {
+      "main": [
+        [
+          {
+            "node": "Aufbereiten & 24h-Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aufbereiten & 24h-Check": {
+      "main": [
+        [
+          {
+            "node": "Neues Video?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neues Video?": {
+      "main": [
+        [
+          {
+            "node": "LLM - Summary erstellen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram - Nichts Neues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM - Summary erstellen": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Video senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter - Summary": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LLM - Summary erstellen",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
