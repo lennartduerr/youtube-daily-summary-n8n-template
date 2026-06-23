@@ -84,7 +84,7 @@ Node-Parameter oder ins Workflow-JSON.
 - Videos pro Kanal: Node *Apify – Kanäle scrapen*, `maxResults` im `jsonBody`.
 - Zeitfenster: Node *Aufbereiten & 24h-Check*, Konstante `WINDOW_MS`.
 - Untertitel-Sprache: Node *Apify – Kanäle scrapen*, `subtitlesLanguage`.
-- LLM-Modell: Node *OpenRouter – Summary*, `model` (Standard `google/gemini-2.0-flash-001`; günstige Alternativen `deepseek/deepseek-chat`, `qwen/qwen-2.5-72b-instruct`).
+- LLM-Modell: Node *OpenRouter – Summary*, `model`. Günstige Anbieter: Gemini Flash, DeepSeek, Qwen. Aktuelle Modell-ID von https://openrouter.ai/models übernehmen (IDs veralten).
 - Summary-Stil/Sprache: Node *LLM – Summary erstellen*, Prompt-Text.
 
 ## Validierung / Fallstricke

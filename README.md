@@ -207,11 +207,11 @@ Modell jederzeit zu wechseln.
    - Öffne die Node **„OpenRouter – Summary“**.
    - Bei **Credential** → **Create New Credential** (Typ: *OpenRouter*).
    - **API Key**: dein `sk-or-v1-...` Key. Speichern.
-5. Das Modell steht in der Node auf `google/gemini-2.0-flash-001` – sehr günstig und gut
-   im Deutschen. Du kannst dort jedes [OpenRouter-Modell](https://openrouter.ai/models)
-   eintragen, z. B. `deepseek/deepseek-chat` oder `qwen/qwen-2.5-72b-instruct` (extrem
-   günstig) oder `anthropic/claude-3.5-sonnet` (teurer, sehr stark). Prüfe die genaue,
-   aktuelle Modell-ID auf der [Models-Seite](https://openrouter.ai/models).
+5. In der Node ist ein günstiges Standardmodell hinterlegt. Du kannst dort jedes
+   [OpenRouter-Modell](https://openrouter.ai/models) eintragen. Für minimale Kosten
+   eignen sich besonders die günstigen Anbieter **Gemini Flash**, **DeepSeek** oder
+   **Qwen**. Die genaue, aktuelle Modell-ID kopierst du dir von der
+   [Models-Seite](https://openrouter.ai/models) (IDs ändern sich mit neuen Versionen).
 
 ### 4. Telegram-Bot, Chat-ID & Credential
 
@@ -284,7 +284,7 @@ automatisch jeden Tag um 8:00 Uhr.
 | **Anzahl Videos pro Kanal** | Node *Apify – Kanäle scrapen* | `maxResults` im JSON-Body |
 | **Zeitfenster** | Node *Aufbereiten & 24h-Check* | `WINDOW_MS` (Standard 24h) |
 | **Untertitel-Sprache** | Node *Apify – Kanäle scrapen* | `subtitlesLanguage: 'en'` |
-| **LLM-Modell** | Node *OpenRouter – Summary* | `model` ändern (z. B. `deepseek/deepseek-chat`, `google/gemini-2.0-flash-001`) |
+| **LLM-Modell** | Node *OpenRouter – Summary* | `model` ändern – günstige Anbieter: Gemini Flash, DeepSeek, Qwen ([Models-Seite](https://openrouter.ai/models)) |
 | **Stil/Sprache der Summary** | Node *LLM – Summary erstellen* | Prompt-Text anpassen (aktuell deutsche Ausgabe) |
 
 ---
@@ -295,11 +295,10 @@ Grobe Hausnummer bei ~4 Kanälen, 1× täglich:
 
 - **Apify**: YouTube-Scraping verbraucht pro Lauf wenige Credits; der Free-Tier reicht
   für den Start meist aus.
-- **OpenRouter**: Mit einem günstigen Modell ist die Summary praktisch geschenkt. Nimm
-  z. B. **`google/gemini-2.0-flash-001`** (Gemini Flash), **`deepseek/deepseek-chat`**
-  (DeepSeek) oder **`qwen/qwen-2.5-72b-instruct`** (Qwen) – das sind **Bruchteile eines
-  Cents pro Zusammenfassung**, auch bei langen Transkripten. Teure Flaggschiff-Modelle
-  (GPT-4o, Claude Sonnet) brauchst du dafür nicht.
+- **OpenRouter**: Mit einem günstigen Anbieter ist die Summary praktisch geschenkt. Nimm
+  z. B. **Gemini Flash**, **DeepSeek** oder **Qwen** – das sind **Bruchteile eines Cents
+  pro Zusammenfassung**, auch bei langen Transkripten. Teure Flaggschiff-Modelle
+  brauchst du dafür nicht.
 - **Telegram / n8n (self-hosted)**: kostenlos.
 
 > Realistisch mit einem günstigen Modell: **wenige Cent pro Tag** – oft sogar darunter.
