@@ -58,6 +58,10 @@ diskutiert hat.
 
 ## 💬 So sieht das Ergebnis aus
 
+<p align="center">
+  <img alt="Beispiel-Output in Telegram" src="assets/telegram-example.png" width="420">
+</p>
+
 Eine typische Telegram-Nachricht pro neuem Video:
 
 ```
@@ -87,6 +91,14 @@ Folgen übernimmt. Sobald KI relevante Arbeit erledigt, braucht sie einen klaren
 ---
 
 ## 🏗 Architektur
+
+<p align="center">
+  <img alt="Der Workflow in n8n" src="assets/workflow-overview.png">
+</p>
+
+> ℹ️ Der Screenshot zeigt die Original-Instanz mit einer *Azure OpenAI*-Node. Die hier
+> veröffentlichte Vorlage nutzt stattdessen die **OpenRouter Chat Model**-Node (eine
+> Node getauscht) – einfacher einzurichten und ohne Azure-Konto nutzbar.
 
 ```mermaid
 flowchart TD
